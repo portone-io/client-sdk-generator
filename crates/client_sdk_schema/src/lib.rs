@@ -4,11 +4,26 @@ use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+pub mod native;
+mod resolver;
+pub use resolver::external_resource;
+
+#[derive(Default, Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum SdkVersion {
+    V1,
+    #[default]
+    V2,
+}
+
 better_scoped_tls::scoped_tls!(pub static RESOURCE_INDEX: IndexMap<String, Parameter>);
 
 #[derive(Serialize, Deserialize, Debug, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Schema {
+    /// SDK 버전. 생략하면 V2로 동작합니다.
+    #[serde(default)]
+    pub sdk_version: SdkVersion,
     /// 플래그 목록
     pub flags: IndexMap<String, Flag>,
     /// 리소스 목록
@@ -243,6 +258,10 @@ pub enum ParameterType {
     Integer,
     #[schemars(title = "boolean")]
     Boolean,
+    #[schemars(title = "booleanLiteral")]
+    BooleanLiteral { value: bool },
+    #[schemars(title = "nullLiteral")]
+    NullLiteral,
     #[schemars(title = "array")]
     Array {
         /// Array의 item 타입
@@ -529,6 +548,7 @@ mod tests {
         );
 
         let schema = Schema {
+            sdk_version: SdkVersion::V2,
             flags,
             resources: Resource::SubResources(
                 parameters
@@ -544,6 +564,7 @@ mod tests {
 
         // Expected YAML
         let expected_yaml = r#"
+sdkVersion: v2
 flags:
   paypal:
     description: PayPal payment provider

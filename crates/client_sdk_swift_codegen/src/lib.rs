@@ -12,6 +12,19 @@ use client_sdk_utils::write_generated_file;
 use convert_case::{Case, Casing};
 
 pub mod ast;
+mod v1;
+mod v2;
+
+use client_sdk_schema::{Schema, SdkVersion, external_resource, native::NativeModels};
+
+pub use v2::generate_resources_module;
+
+pub fn generate(schema: Schema, path: &Path, output: &Path) -> Result<(), String> {
+    schema.with_native_models(path, "V1", |schema, models| match schema.sdk_version {
+        SdkVersion::V1 => v1::generate(schema, output, models),
+        SdkVersion::V2 => v2::generate(schema, output, models),
+    })
+}
 
 enum Entity {
     Object(Object),
@@ -139,6 +152,7 @@ impl ResourceProcessor {
                         let parameter = index.get(resource_ref.resource_ref()).unwrap();
                         match &parameter.r#type {
                             ParameterType::Object { .. }
+                            | ParameterType::BooleanLiteral { .. }
                             | ParameterType::EmptyObject
                             | ParameterType::Enum { .. }
                             | ParameterType::Union { .. }
@@ -219,7 +233,15 @@ impl ResourceProcessor {
     ) -> Vec<ObjectField> {
         let mut fields = vec![];
         for (name, parameter) in parameters {
-            fields.push(Self::build_field(name, parameter));
+            let mut field = Self::build_field(name, parameter);
+            // Both naverProducts and naver_products are valid V1 wire keys.
+            if fields
+                .iter()
+                .any(|other: &ObjectField| other.name.as_ref() == field.name.as_ref())
+            {
+                field.name = Identifier::try_from(name.as_str()).unwrap();
+            }
+            fields.push(field);
         }
         fields
     }
@@ -252,6 +274,10 @@ impl ResourceProcessor {
                     name: parent.name.clone(),
                 };
                 for variant in parent.variants.iter() {
+                    // Imported V2 models are already generated and cannot gain V1 conversion methods.
+                    if external_resource(&variant.type_name.path).is_some() {
+                        continue;
+                    }
                     union_parents
                         .entry(variant.type_name.path.clone())
                         .or_insert(vec![])
@@ -343,6 +369,13 @@ impl ResourceProcessor {
                 is_one_of: true,
                 union_parents: vec![],
             })),
+            ParameterType::Union { types, .. }
+                if types
+                    .iter()
+                    .any(|p| !matches!(p.r#type, ParameterType::ResourceRef(_))) =>
+            {
+                None
+            }
             ParameterType::Union {
                 types,
                 hide_if_empty: _,
@@ -571,7 +604,8 @@ impl ResourceProcessor {
     }
 }
 
-pub fn generate_resources_module(
+fn generate_models(
+    version: SdkVersion,
     resource: &Resource,
     file_base_path: impl AsRef<Path>,
     module_name: &str,
@@ -592,34 +626,16 @@ pub fn generate_resources_module(
             union.match_json_shape = true;
         }
     }
-    // Mobile-only transformations (iOS specific)
-    for (path, entity) in processor.entities.iter_mut() {
-        if path.starts_with("request/") {
-            if let Entity::Object(object) = entity {
-                object
-                    .fields
-                    .retain(|field| field.name.as_ref() != "redirectUrl");
-                for field in object.fields.iter_mut() {
-                    if field.name.as_ref() == "appScheme" {
-                        field.value_type.is_required = false;
-                    }
-                }
-            }
-            if let Entity::Intersection(intersection) = entity {
-                intersection
-                    .fields
-                    .retain(|field| field.name.as_ref() != "redirectUrl");
-                for field in intersection.fields.iter_mut() {
-                    if field.name.as_ref() == "appScheme" {
-                        field.value_type.is_required = false;
-                    }
-                }
-            }
-        }
+    if version == SdkVersion::V2 {
+        v2::adapt_requests(&mut processor.entities);
     }
     processor.connect_union_parents();
     processor.generate_directory(&file_base_path, module_name);
 
+    // V1 and V2 share JSONValue in the same Swift module.
+    if version == SdkVersion::V1 {
+        return;
+    }
     // JSONValue.swift 파일 생성
     let json_value_content = r#"import Foundation
 

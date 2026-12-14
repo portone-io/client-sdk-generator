@@ -18,6 +18,42 @@ pnpm portone-client-sdk-generator generate --schema ./client-sdk.yml --generator
 pnpm portone-client-sdk-generator generate --schema ./client-sdk.yml --generator kotlin ./output
 ```
 
+### SDK 버전과 공용 모델
+
+스키마의 `sdkVersion`으로 V1과 V2를 선택합니다. 생략하면 기존 스키마와 호환되도록 `v2`를 사용합니다.
+`--generator`에는 `typescript`, `dart`, `kotlin`, `swift` 중 하나를 지정합니다.
+TypeScript에서 V1은 모델과 상수를 생성하고 V2는 로더와 메서드도 생성합니다.
+
+```yaml
+sdkVersion: v1
+flags: {}
+resources:
+  request:
+    PaymentRequest:
+      type: object
+      properties:
+        shippingAddress:
+          type: resourceRef
+          $ref: './browser-sdk.yml#/resources/entity/Address'
+          optional: true
+methods: {}
+```
+
+V1은 같은 디렉터리에 있는 V2 스키마의 엔티티를 참조할 수 있습니다.
+참조는 입력 스키마를 기준으로 해석하며 대상 파일, 버전, 리소스 경로를 확인합니다.
+V2 모델은 기존 SDK에서 가져오므로 V1과 V2 생성 디렉터리를 분리합니다.
+
+| 언어 | V1 모델 위치 | V2 참조 |
+| --- | --- | --- |
+| TypeScript | 지정한 출력 경로 | `@portone/browser-sdk/v2`의 `Entity` |
+| Dart | `lib/v1/model` | `package:portone_flutter/v2/model` |
+| Kotlin | `io.portone.sdk.android.v1.type` | `io.portone.sdk.android.type` |
+| Swift | 동일 모듈 내 `V1` 접두사가 붙은 타입 | 기존 V2 모델과 `JSONValue` |
+
+V1에서 문자열과 문자열 배열처럼 여러 형태의 값을 받는 필드는 별도 `union` 리소스로 정의합니다.
+네이티브 모델은 선택한 값을 감싸는 타입을 만들고 직렬화 시 원래 값을 전송합니다.
+선택 필드의 `string | null`은 네이티브에서 nullable 문자열로 생성합니다.
+
 ### 개발 워크플로우
 
 ```sh
@@ -36,6 +72,7 @@ cargo run -p client_sdk_generator
 - **TypeScript**: 브라우저용 포트원 SDK
 - **Dart**: Flutter용 포트원 SDK
 - **Kotlin**: Android용 포트원 SDK
+- **Swift**: iOS용 포트원 SDK
 
 이 프로젝트는 [GNU Affero General Public License v3.0] 또는 그 이후 버전에 따라 라이센스가 부여됩니다. 자세한 내용은 [COPYRIGHT] 파일을 참고하세요.
 

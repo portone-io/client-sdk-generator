@@ -10,6 +10,19 @@ use client_sdk_utils::write_generated_file;
 use convert_case::{Case, Casing};
 
 pub mod ast;
+mod v1;
+mod v2;
+
+use client_sdk_schema::{Schema, SdkVersion, external_resource, native::NativeModels};
+
+pub use v2::generate_resources_module;
+
+pub fn generate(schema: Schema, path: &Path, output: &Path) -> Result<(), String> {
+    schema.with_native_models(path, "", |schema, models| match schema.sdk_version {
+        SdkVersion::V1 => v1::generate(schema, output, models),
+        SdkVersion::V2 => v2::generate(schema, output, models),
+    })
+}
 
 enum Entity {
     Object(Object),
@@ -57,7 +70,11 @@ impl ResourceProcessor {
         type_reference: &TypeReference,
         import_base_path: &Path,
     ) -> String {
-        let mut import_path = import_base_path.join(type_reference.path.to_case(Case::Snake));
+        let (base, path) = match external_resource(&type_reference.path) {
+            Some((_, path)) => (Path::new(v2::IMPORT_BASE), path),
+            None => (import_base_path, type_reference.path.as_str()),
+        };
+        let mut import_path = base.join(path.to_case(Case::Snake));
         import_path.set_extension("dart");
         import_path.to_string_lossy().to_string()
     }
@@ -121,6 +138,7 @@ impl ResourceProcessor {
                         let parameter = index.get(resource_ref.resource_ref()).unwrap();
                         match &parameter.r#type {
                             ParameterType::Object { .. }
+                            | ParameterType::BooleanLiteral { .. }
                             | ParameterType::EmptyObject
                             | ParameterType::Enum { .. }
                             | ParameterType::Union { .. }
@@ -203,7 +221,15 @@ impl ResourceProcessor {
     ) -> Vec<ObjectField> {
         let mut fields = vec![];
         for (name, parameter) in parameters {
-            fields.push(Self::build_field(name, parameter));
+            let mut field = Self::build_field(name, parameter);
+            // Both naverProducts and naver_products are valid V1 wire keys.
+            if fields
+                .iter()
+                .any(|other: &ObjectField| other.name.as_ref() == field.name.as_ref())
+            {
+                field.name = Identifier::try_from(name.as_str()).unwrap();
+            }
+            fields.push(field);
         }
         fields
     }
@@ -236,6 +262,10 @@ impl ResourceProcessor {
                     name: parent.name.clone(),
                 };
                 for variant in parent.variants.iter() {
+                    // Imported V2 models are already generated and cannot gain V1 conversion methods.
+                    if external_resource(&variant.type_name.path).is_some() {
+                        continue;
+                    }
                     union_parents
                         .entry(variant.type_name.path.clone())
                         .or_insert(vec![])
@@ -246,7 +276,13 @@ impl ResourceProcessor {
                 }
             }
         }
-        for (path, parents) in union_parents {
+        for (path, mut parents) in union_parents {
+            // HashMap iteration must not change the order of generated conversion methods.
+            parents.sort_by(
+                |UnionParent::Union { parent: a, .. }, UnionParent::Union { parent: b, .. }| {
+                    a.path.cmp(&b.path)
+                },
+            );
             match self.entities.get_mut(&path).unwrap() {
                 Entity::Object(Object { union_parents, .. })
                 | Entity::Intersection(Intersection { union_parents, .. })
@@ -328,6 +364,13 @@ impl ResourceProcessor {
                 union_parents: vec![],
                 skip_from_json: false,
             })),
+            ParameterType::Union { types, .. }
+                if types
+                    .iter()
+                    .any(|p| !matches!(p.r#type, ParameterType::ResourceRef(_))) =>
+            {
+                None
+            }
             ParameterType::Union {
                 types,
                 hide_if_empty: _,
@@ -587,7 +630,8 @@ impl ResourceProcessor {
     }
 }
 
-pub fn generate_resources_module(
+fn generate_models(
+    version: SdkVersion,
     resource: &Resource,
     file_base_path: impl AsRef<Path>,
     import_base_path: impl AsRef<Path>,
@@ -602,21 +646,8 @@ pub fn generate_resources_module(
             }
         }
     }
-    // Mobile-only transformations
-    for (path, entity) in processor.entities.iter_mut() {
-        if path.starts_with("request/") {
-            let fields = match entity {
-                Entity::Object(object) => &mut object.fields,
-                Entity::Intersection(intersection) => &mut intersection.fields,
-                _ => continue,
-            };
-            fields.retain(|field| field.name.as_ref() != "redirectUrl");
-            for field in fields.iter_mut() {
-                if field.name.as_ref() == "appScheme" {
-                    field.value_type.is_required = true;
-                }
-            }
-        }
+    if version == SdkVersion::V2 {
+        v2::adapt_requests(&mut processor.entities);
     }
     processor.connect_union_parents();
     processor.generate_directory(file_base_path, import_base_path);

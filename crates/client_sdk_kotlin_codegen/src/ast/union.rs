@@ -28,6 +28,12 @@ pub struct UnionVariant {
 
 impl fmt::Display for Union {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.write_to(f, "")
+    }
+}
+
+impl Union {
+    pub(crate) fn write_to(&self, f: &mut impl fmt::Write, alias_prefix: &str) -> fmt::Result {
         // Comments
         if let Some(ref desc) = self.description {
             writeln!(f, "/**")?;
@@ -40,7 +46,7 @@ impl fmt::Display for Union {
         for variant in self.variants.iter() {
             writeln!(
                 f,
-                "private typealias _{type_name} = {type_name}",
+                "private typealias _{alias_prefix}{type_name} = {type_name}",
                 type_name = variant.type_name.name.as_ref()
             )?;
         }
@@ -68,7 +74,7 @@ impl fmt::Display for Union {
                 writeln!(f, "{indent}@Parcelize")?;
                 writeln!(
                     f,
-                    "{indent}data class {variant_name}(val value: _{type_name}) : {name}()",
+                    "{indent}data class {variant_name}(val value: _{alias_prefix}{type_name}) : {name}()",
                     variant_name = capitalize_first(variant.name.as_ref()),
                     type_name = variant.type_name.name.as_ref(),
                     name = self.name.as_ref(),

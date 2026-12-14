@@ -6,6 +6,8 @@ pub mod macros;
 pub mod method;
 pub mod parameter;
 pub mod print;
+mod v1;
+mod v2;
 
 use std::{fs, path::PathBuf};
 
@@ -19,6 +21,19 @@ use client_sdk_utils::write_generated_file;
 use import::{ImportEntry, generate_import_statements};
 use indexmap::IndexSet;
 use parameter::generate_named_parameter;
+
+pub fn generate(
+    schema: schema::Schema,
+    path: &std::path::Path,
+    output: &PathBuf,
+) -> Result<(), String> {
+    let index = schema.resolve_resources(path)?;
+    schema::RESOURCE_INDEX.set(&index, || match schema.sdk_version {
+        schema::SdkVersion::V1 => v1::generate(&schema, output),
+        schema::SdkVersion::V2 => v2::generate(&schema, output),
+    });
+    Ok(())
+}
 
 pub fn generate_resource_module(
     path: &PathBuf,

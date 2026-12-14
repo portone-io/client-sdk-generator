@@ -62,7 +62,9 @@ pub(crate) fn generate_named_parameter(
     match parameter.r#type() {
         schema::ParameterType::Error { .. } => (),
         _ => {
-            if let schema::ParameterType::ResourceRef(resource_ref) = parameter.r#type() {
+            if let schema::ParameterType::ResourceRef(resource_ref) = parameter.r#type()
+                && schema::external_resource(resource_ref.resource_ref()).is_none()
+            {
                 RESOURCE_INDEX.with(|index| {
                     let parameter = index.get(resource_ref.resource_ref()).unwrap();
                     if let schema::ParameterType::Enum { .. } = parameter.r#type() {
@@ -123,6 +125,8 @@ fn generate_parameter_type(
     match parameter_type {
         schema::ParameterType::String => String::from("string"),
         schema::ParameterType::StringLiteral { value } => format!("'{value}'"),
+        schema::ParameterType::BooleanLiteral { value } => value.to_string(),
+        schema::ParameterType::NullLiteral => String::from("null"),
         schema::ParameterType::Integer => String::from("number"),
         schema::ParameterType::Boolean => String::from("boolean"),
         schema::ParameterType::Array {
@@ -241,6 +245,10 @@ fn generate_parameter_type(
                     ),
                 }
             });
+
+            if schema::external_resource(resource_ref).is_some() {
+                return format!("import('@portone/browser-sdk/v2').Entity.{type_name}");
+            }
 
             // 참조된 타입의 파일 경로 계산
             let type_path = resource_ref_to_path(resource_ref, resource_base_path);
