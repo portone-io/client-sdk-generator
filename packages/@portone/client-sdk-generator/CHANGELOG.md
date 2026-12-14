@@ -1,5 +1,15 @@
 # @portone/client-sdk-generator
 
+## 0.5.0
+
+### Minor Changes
+
+- [#65](https://github.com/portone-io/client-sdk-generator/pull/65) [`b97af93`](https://github.com/portone-io/client-sdk-generator/commit/b97af93bb6ca658ee707c2b7a4dd7e23e796e5a3) Thanks [@CirnoV](https://github.com/CirnoV)! - 스키마의 `sdkVersion`으로 V1과 V2를 선택하고 TypeScript, Dart, Kotlin, Swift에서 V1 모델을 생성할 수 있습니다. V1의 `resourceRef`로 V2 스키마의 엔티티를 참조할 수 있습니다. 버전을 생략하면 기존과 같이 V2를 생성합니다.
+
+### Patch Changes
+
+- [#58](https://github.com/portone-io/client-sdk-generator/pull/58) [`64d1f5f`](https://github.com/portone-io/client-sdk-generator/commit/64d1f5fecd7c4cf3029856a146d94a83975811cc) Thanks [@CirnoV](https://github.com/CirnoV)! - npm(npx)으로 설치했을 때 Linux, macOS에서 CLI 실행이 실패하던 문제 수정
+
 ## 0.4.1
 
 ### Patch Changes
