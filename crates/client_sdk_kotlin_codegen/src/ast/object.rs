@@ -107,8 +107,9 @@ impl fmt::Display for Object {
                 {
                     let indent = Indent(2);
                     for field in self.fields.iter() {
+                        let field_name = field.map_value(self.name.as_ref());
                         let to_json = ToJson {
-                            name: field.name.as_ref(),
+                            name: &field_name,
                             is_list: field.value_type.is_list,
                             scalar: &field.value_type.scalar,
                         };
@@ -124,7 +125,6 @@ impl fmt::Display for Object {
                                 f,
                                 "{indent}{field_name}?.let {{ put(\"{serialized_name}\", {to_json}) }}",
                                 serialized_name = field.serialized_name,
-                                field_name = field.name.as_ref()
                             )?;
                         }
                     }
@@ -144,6 +144,16 @@ pub struct ObjectField {
     pub description: Option<Comment>,
 }
 
+impl ObjectField {
+    // Inside buildMap, unqualified map members belong to the builder.
+    pub(super) fn map_value(&self, owner: &str) -> String {
+        match self.name.as_ref() {
+            field @ ("values" | "keys" | "entries" | "size") => format!("this@{owner}.{field}"),
+            field => field.to_owned(),
+        }
+    }
+}
+
 struct ToJson<'a> {
     name: &'a str,
     is_list: bool,
@@ -154,7 +164,11 @@ impl fmt::Display for ToJson<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let name = self.name;
         match self.scalar {
-            ScalarType::Long | ScalarType::Boolean | ScalarType::Json | ScalarType::String => {
+            ScalarType::Long
+            | ScalarType::Double
+            | ScalarType::Boolean
+            | ScalarType::Json
+            | ScalarType::String => {
                 write!(f, "{name}")
             }
             ScalarType::TypeReference(_) => {

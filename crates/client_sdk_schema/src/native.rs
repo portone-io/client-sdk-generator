@@ -18,6 +18,7 @@ pub struct ScalarUnion {
 pub enum ScalarVariant {
     String,
     Strings,
+    Number,
     Boolean,
     Literal { name: String, json: String },
 }
@@ -27,6 +28,7 @@ impl ScalarVariant {
         match self {
             Self::String => "Single",
             Self::Strings => "Multiple",
+            Self::Number => "Numeric",
             Self::Boolean => "Flag",
             Self::Literal { name, .. } => name,
         }
@@ -36,6 +38,7 @@ impl ScalarVariant {
         match kind {
             Type::String => Ok(Self::String),
             Type::Array { items, .. } if matches!(items.r#type, Type::String) => Ok(Self::Strings),
+            Type::Number => Ok(Self::Number),
             Type::Boolean => Ok(Self::Boolean),
             Type::BooleanLiteral { value } => Ok(Self::Literal {
                 name: if *value { "True" } else { "False" }.into(),

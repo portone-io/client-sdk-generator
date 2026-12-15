@@ -147,6 +147,20 @@
           ]
         },
         {
+          "title": "number",
+          "description": "정수와 소수를 모두 허용하는 숫자",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
           "title": "boolean",
           "type": "object",
           "properties": {

@@ -62,6 +62,7 @@ pub struct TypeReference {
 #[derive(Debug, Clone)]
 pub enum ScalarType {
     Long,
+    Double,
     Boolean,
     Json,
     String,
@@ -71,6 +72,7 @@ pub enum ScalarType {
 impl ScalarType {
     pub fn to_identifier(&self) -> &str {
         match self {
+            ScalarType::Double => "Double",
             ScalarType::Long => "Long",
             ScalarType::Boolean => "Boolean",
             ScalarType::Json => "Map<String, Any?>",

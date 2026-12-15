@@ -55,8 +55,9 @@ impl fmt::Display for Intersection {
             {
                 let indent = Indent(2);
                 for field in self.fields.iter() {
+                    let field_name = field.map_value(self.name.as_ref());
                     let to_json = ToJson {
-                        name: field.name.as_ref(),
+                        name: &field_name,
                         is_list: field.value_type.is_list,
                         scalar: &field.value_type.scalar,
                     };
@@ -72,7 +73,6 @@ impl fmt::Display for Intersection {
                             f,
                             "{indent}{field_name}?.let {{ put(\"{serialized_name}\", {to_json}) }}",
                             serialized_name = field.serialized_name,
-                            field_name = field.name.as_ref()
                         )?;
                     }
                 }
@@ -94,7 +94,11 @@ impl fmt::Display for ToJson<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let name = self.name;
         match self.scalar {
-            ScalarType::Long | ScalarType::Boolean | ScalarType::Json | ScalarType::String => {
+            ScalarType::Long
+            | ScalarType::Double
+            | ScalarType::Boolean
+            | ScalarType::Json
+            | ScalarType::String => {
                 write!(f, "{name}")
             }
             ScalarType::TypeReference(_) => {

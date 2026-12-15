@@ -102,6 +102,11 @@ impl ResourceProcessor {
                 is_list: false,
                 is_required,
             },
+            ParameterType::Number => CompositeType {
+                scalar: ScalarType::Double,
+                is_list: false,
+                is_required,
+            },
             ParameterType::Integer => CompositeType {
                 scalar: ScalarType::Int,
                 is_list: false,
@@ -130,6 +135,7 @@ impl ResourceProcessor {
                     ParameterType::String | ParameterType::StringLiteral { .. } => {
                         ScalarType::String
                     }
+                    ParameterType::Number => ScalarType::Double,
                     ParameterType::Integer => ScalarType::Int,
                     ParameterType::Boolean => ScalarType::Bool,
                     ParameterType::ResourceRef(resource_ref) => ScalarType::TypeReference(

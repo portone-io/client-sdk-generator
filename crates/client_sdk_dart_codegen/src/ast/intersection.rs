@@ -186,6 +186,13 @@ impl fmt::Display for FromJson<'_> {
         let key = self.serialized_name;
         if self.is_list {
             match self.scalar {
+                ScalarType::Double => {
+                    let nullable = if self.is_required { "" } else { "?" };
+                    write!(
+                        f,
+                        "(json['{key}'] as List{nullable}){nullable}.map((e) => (e as num).toDouble()).toList()"
+                    )
+                }
                 ScalarType::TypeReference(type_ref) => {
                     let type_name = type_ref.name.as_ref();
                     if self.is_required {

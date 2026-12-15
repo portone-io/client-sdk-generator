@@ -26,6 +26,7 @@ fn write_scalar_union(union: &ScalarUnion, output: &Path) {
         let case = variant.name();
         let ty = match variant {
             ScalarVariant::String => "String",
+            ScalarVariant::Number => "Double",
             ScalarVariant::Strings => "[String]",
             ScalarVariant::Boolean => "Bool",
             ScalarVariant::Literal { json, .. } => {

@@ -62,6 +62,7 @@ pub struct TypeReference {
 #[derive(Debug, Clone)]
 pub enum ScalarType {
     Int,
+    Double,
     Bool,
     Json,
     String,
@@ -71,6 +72,7 @@ pub enum ScalarType {
 impl ScalarType {
     pub fn to_swift_type(&self) -> &str {
         match self {
+            ScalarType::Double => "Double",
             ScalarType::Int => "Int",
             ScalarType::Bool => "Bool",
             ScalarType::Json => "JSONValue",

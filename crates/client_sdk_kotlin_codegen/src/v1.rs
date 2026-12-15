@@ -25,6 +25,7 @@ fn write_scalar_union(union: &ScalarUnion, output: &Path) {
             _ => {
                 let ty = match variant {
                     ScalarVariant::String => "String",
+                    ScalarVariant::Number => "Double",
                     ScalarVariant::Strings => "List<String>",
                     ScalarVariant::Boolean => "Boolean",
                     _ => unreachable!(),

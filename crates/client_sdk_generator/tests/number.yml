@@ -1,0 +1,33 @@
+sdkVersion: v1
+flags: {}
+methods: {}
+resources:
+  entity:
+    Amount:
+      type: union
+      types:
+        - type: string
+        - type: number
+  response:
+    Example:
+      type: object
+      properties:
+        amount:
+          type: resourceRef
+          $ref: '#/resources/entity/Amount'
+        price:
+          type: number
+        refund:
+          type: number
+          optional: true
+        values:
+          type: array
+          items:
+            type: number
+        estimates:
+          type: array
+          optional: true
+          items:
+            type: number
+        count:
+          type: integer

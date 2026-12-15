@@ -256,6 +256,9 @@ pub enum ParameterType {
     },
     #[schemars(title = "integer")]
     Integer,
+    /// 정수와 소수를 모두 허용하는 숫자
+    #[schemars(title = "number")]
+    Number,
     #[schemars(title = "boolean")]
     Boolean,
     #[schemars(title = "booleanLiteral")]

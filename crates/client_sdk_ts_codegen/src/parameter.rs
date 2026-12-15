@@ -127,7 +127,7 @@ fn generate_parameter_type(
         schema::ParameterType::StringLiteral { value } => format!("'{value}'"),
         schema::ParameterType::BooleanLiteral { value } => value.to_string(),
         schema::ParameterType::NullLiteral => String::from("null"),
-        schema::ParameterType::Integer => String::from("number"),
+        schema::ParameterType::Integer | schema::ParameterType::Number => String::from("number"),
         schema::ParameterType::Boolean => String::from("boolean"),
         schema::ParameterType::Array {
             items,
