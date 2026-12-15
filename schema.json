@@ -323,7 +323,7 @@
               "description": "Union의 타입 목록",
               "type": "array",
               "items": {
-                "$ref": "#/$defs/Parameter"
+                "$ref": "#/$defs/UnionVariant"
               }
             },
             "hideIfEmpty": {
@@ -438,6 +438,369 @@
           ]
         }
       }
+    },
+    "UnionVariant": {
+      "description": "파라미터 타입",
+      "type": "object",
+      "properties": {
+        "alias": {
+          "description": "네이티브 SDK에서 union의 각 값을 나타내는 이름입니다. 직렬화되는 값에는 영향을 주지 않습니다.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "파라미터 이름",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "파라미터 설명",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "optional": {
+          "description": "Optional 여부",
+          "type": "boolean"
+        },
+        "flagOptions": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/FlagOption"
+          }
+        },
+        "deprecated": {
+          "description": "Deprecated 여부",
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "title": "string",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "string"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "title": "stringLiteral",
+          "type": "object",
+          "properties": {
+            "value": {
+              "description": "StringLiteral의 값",
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "const": "stringLiteral"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "title": "integer",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "integer"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "title": "number",
+          "description": "정수와 소수를 모두 허용하는 숫자",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "title": "boolean",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "boolean"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "title": "booleanLiteral",
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "type": {
+              "type": "string",
+              "const": "booleanLiteral"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "title": "nullLiteral",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "nullLiteral"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "title": "array",
+          "type": "object",
+          "properties": {
+            "items": {
+              "description": "Array의 item 타입",
+              "$ref": "#/$defs/Parameter"
+            },
+            "hide_if_empty": {
+              "description": "Array가 비어있을 때 숨기기 여부",
+              "type": "boolean"
+            },
+            "type": {
+              "type": "string",
+              "const": "array"
+            }
+          },
+          "required": [
+            "type",
+            "items"
+          ]
+        },
+        {
+          "title": "object",
+          "type": "object",
+          "properties": {
+            "properties": {
+              "description": "Object의 프로퍼티 목록",
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/Parameter"
+              }
+            },
+            "hideIfEmpty": {
+              "description": "Object가 비어있을 때 숨기기 여부",
+              "type": "boolean"
+            },
+            "type": {
+              "type": "string",
+              "const": "object"
+            }
+          },
+          "required": [
+            "type",
+            "properties"
+          ]
+        },
+        {
+          "title": "emptyObject",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "emptyObject"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "title": "enum",
+          "type": "object",
+          "properties": {
+            "variants": {
+              "description": "Enum의 variant 목록",
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/EnumVariant"
+              }
+            },
+            "valuePrefix": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "type": "string",
+              "const": "enum"
+            }
+          },
+          "required": [
+            "type",
+            "variants"
+          ]
+        },
+        {
+          "title": "oneOf",
+          "type": "object",
+          "properties": {
+            "properties": {
+              "description": "OneOf의 타입 목록",
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/Parameter"
+              }
+            },
+            "hideIfEmpty": {
+              "description": "OneOf가 비어있을 때 숨기기 여부",
+              "type": "boolean"
+            },
+            "type": {
+              "type": "string",
+              "const": "oneOf"
+            }
+          },
+          "required": [
+            "type",
+            "properties"
+          ]
+        },
+        {
+          "title": "union",
+          "type": "object",
+          "properties": {
+            "types": {
+              "description": "Union의 타입 목록",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UnionVariant"
+              }
+            },
+            "hideIfEmpty": {
+              "description": "Union이 비어있을 때 숨기기 여부",
+              "type": "boolean"
+            },
+            "type": {
+              "type": "string",
+              "const": "union"
+            }
+          },
+          "required": [
+            "type",
+            "types"
+          ]
+        },
+        {
+          "title": "intersection",
+          "type": "object",
+          "properties": {
+            "types": {
+              "description": "Intersection의 타입 목록",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Parameter"
+              }
+            },
+            "hideIfEmpty": {
+              "description": "Intersection이 비어있을 때 숨기기 여부",
+              "type": "boolean"
+            },
+            "type": {
+              "type": "string",
+              "const": "intersection"
+            }
+          },
+          "required": [
+            "type",
+            "types"
+          ]
+        },
+        {
+          "title": "resourceRef",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "resourceRef"
+            }
+          },
+          "$ref": "#/$defs/ResourceRef",
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "title": "error",
+          "type": "object",
+          "properties": {
+            "transactionType": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "properties": {
+              "description": "Error의 프로퍼티 목록",
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/Parameter"
+              }
+            },
+            "type": {
+              "type": "string",
+              "const": "error"
+            }
+          },
+          "required": [
+            "type",
+            "properties"
+          ]
+        },
+        {
+          "title": "json",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "json"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
     },
     "ResourceRef": {
       "type": "object",

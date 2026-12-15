@@ -18,10 +18,9 @@ fn write_scalar_union(union: &ScalarUnion, output: &Path) {
     let mut code = format!(
         "package {package}\n\nimport android.os.Parcelable\nimport kotlinx.parcelize.Parcelize\n\n@Parcelize\nsealed class {name} : Parcelable {{\n    abstract fun toJson(): Any\n"
     );
-    for variant in &union.variants {
-        let class = variant.name();
+    for (class, variant) in &union.variants {
         let (decl, value) = match variant {
-            ScalarVariant::Literal { json, .. } => (format!("object {class}"), json.as_str()),
+            ScalarVariant::Literal { json } => (format!("object {class}"), json.as_str()),
             _ => {
                 let ty = match variant {
                     ScalarVariant::String => "String",

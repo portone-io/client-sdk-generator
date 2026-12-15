@@ -1,0 +1,29 @@
+sdkVersion: v1
+flags: {}
+methods: {}
+resources:
+  entity:
+    Amount:
+      type: union
+      types:
+        - type: string
+          alias: Text
+        - type: number
+    Choice:
+      type: union
+      types:
+        - type: resourceRef
+          $ref: '#/resources/entity/First'
+          alias: Custom
+        - type: resourceRef
+          $ref: '#/resources/entity/Second'
+    First:
+      type: object
+      properties:
+        first:
+          type: string
+    Second:
+      type: object
+      properties:
+        second:
+          type: boolean

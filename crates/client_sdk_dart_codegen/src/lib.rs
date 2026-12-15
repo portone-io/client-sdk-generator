@@ -373,7 +373,7 @@ impl ResourceProcessor {
             ParameterType::Union { types, .. }
                 if types
                     .iter()
-                    .any(|p| !matches!(p.r#type, ParameterType::ResourceRef(_))) =>
+                    .any(|p| !matches!(p.parameter.r#type, ParameterType::ResourceRef(_))) =>
             {
                 None
             }
@@ -388,17 +388,20 @@ impl ResourceProcessor {
                     .map(|d| Comment::try_from(d).unwrap()),
                 variants: types
                     .iter()
-                    .map(|parameter| match &parameter.r#type {
+                    .map(|variant| match &variant.parameter.r#type {
                         ParameterType::ResourceRef(resource_ref) => {
                             let type_reference = Self::resource_ref_to_type_reference(resource_ref);
                             UnionVariant {
-                                name: type_reference
-                                    .name
-                                    .as_ref()
-                                    .to_case(Case::Camel)
+                                name: variant
+                                    .alias
+                                    .clone()
+                                    .unwrap_or_else(|| {
+                                        type_reference.name.as_ref().to_case(Case::Camel)
+                                    })
                                     .try_into()
                                     .unwrap(),
-                                description: parameter
+                                description: variant
+                                    .parameter
                                     .description
                                     .clone()
                                     .map(|d| Comment::try_from(d).unwrap()),

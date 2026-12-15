@@ -22,14 +22,13 @@ fn write_scalar_union(union: &ScalarUnion, output: &Path) {
     let mut code = format!("public enum {name}: Codable {{\n");
     let mut decode = String::new();
     let mut encode = String::new();
-    for variant in &union.variants {
-        let case = variant.name();
+    for (case, variant) in &union.variants {
         let ty = match variant {
             ScalarVariant::String => "String",
             ScalarVariant::Number => "Double",
             ScalarVariant::Strings => "[String]",
             ScalarVariant::Boolean => "Bool",
-            ScalarVariant::Literal { json, .. } => {
+            ScalarVariant::Literal { json } => {
                 let ty = if json.starts_with('"') {
                     "String"
                 } else {

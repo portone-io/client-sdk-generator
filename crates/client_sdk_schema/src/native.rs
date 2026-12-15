@@ -12,7 +12,7 @@ pub struct NativeModels {
 pub struct ScalarUnion {
     pub path: String,
     pub name: String,
-    pub variants: Vec<ScalarVariant>,
+    pub variants: Vec<(String, ScalarVariant)>,
 }
 
 pub enum ScalarVariant {
@@ -20,42 +20,45 @@ pub enum ScalarVariant {
     Strings,
     Number,
     Boolean,
-    Literal { name: String, json: String },
+    Literal { json: String },
 }
 
 impl ScalarVariant {
-    pub fn name(&self) -> &str {
-        match self {
-            Self::String => "Single",
-            Self::Strings => "Multiple",
-            Self::Number => "Numeric",
-            Self::Boolean => "Flag",
-            Self::Literal { name, .. } => name,
-        }
-    }
-
-    fn parse(kind: &Type) -> Result<Self, String> {
-        match kind {
-            Type::String => Ok(Self::String),
-            Type::Array { items, .. } if matches!(items.r#type, Type::String) => Ok(Self::Strings),
-            Type::Number => Ok(Self::Number),
-            Type::Boolean => Ok(Self::Boolean),
-            Type::BooleanLiteral { value } => Ok(Self::Literal {
-                name: if *value { "True" } else { "False" }.into(),
-                json: value.to_string(),
-            }),
-            Type::StringLiteral { value }
-                if value.starts_with(|c: char| c.is_ascii_alphabetic())
-                    && value.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') =>
-            {
-                Ok(Self::Literal {
-                    name: value.clone(),
-                    json: serde_json::to_string(value).unwrap(),
-                })
+    fn parse(kind: &Type, alias: Option<&str>) -> Result<(String, Self), String> {
+        let (default, variant) = match kind {
+            Type::String => ("Single", Self::String),
+            Type::Array { items, .. } if matches!(items.r#type, Type::String) => {
+                ("Multiple", Self::Strings)
             }
-            _ => Err(format!("unsupported native scalar variant {kind:?}")),
-        }
+            Type::Number => ("Numeric", Self::Number),
+            Type::Boolean => ("Flag", Self::Boolean),
+            Type::BooleanLiteral { value } => (
+                if *value { "True" } else { "False" },
+                Self::Literal {
+                    json: value.to_string(),
+                },
+            ),
+            Type::StringLiteral { value } => (
+                value.as_str(),
+                Self::Literal {
+                    json: serde_json::to_string(value).unwrap(),
+                },
+            ),
+            _ => return Err(format!("unsupported native scalar variant {kind:?}")),
+        };
+        let name = alias.unwrap_or(default);
+        validate_name(name)?;
+        Ok((name.to_owned(), variant))
     }
+}
+
+fn validate_name(name: &str) -> Result<(), String> {
+    if !name.starts_with(|c: char| c.is_ascii_alphabetic())
+        || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    {
+        return Err(format!("invalid union variant name {name:?}"));
+    }
+    Ok(())
 }
 
 impl Schema {
@@ -67,6 +70,37 @@ impl Schema {
     ) -> Result<(), String> {
         let models = self.prepare_native(prefix)?;
         let index = self.resolve_resources(path)?;
+        for (path, parameter) in &index {
+            let Type::Union { types, .. } = &parameter.r#type else {
+                continue;
+            };
+            if !types.iter().any(|variant| variant.alias.is_some()) {
+                continue;
+            }
+            let mut names = HashSet::new();
+            for variant in types {
+                let Type::ResourceRef(reference) = &variant.parameter.r#type else {
+                    continue;
+                };
+                let key = reference.resource_ref();
+                let name = variant
+                    .alias
+                    .as_deref()
+                    .or_else(|| index.get(key)?.name.as_deref())
+                    .unwrap_or_else(|| key.rsplit('/').next().unwrap());
+                if variant.alias.is_some() {
+                    validate_name(name).map_err(|err| format!("{path}: {err}"))?;
+                }
+                // Object cases change the initial's case in all three native generators.
+                let mut normalized = name.to_owned();
+                if let Some(initial) = normalized.get_mut(..1) {
+                    initial.make_ascii_uppercase();
+                }
+                if !names.insert(normalized) {
+                    return Err(format!("{path}: duplicate union variant name {name:?}"));
+                }
+            }
+        }
         RESOURCE_INDEX.set(&index, || generate(&self, &models));
         Ok(())
     }
@@ -104,8 +138,8 @@ impl Schema {
                         for (field, property) in properties {
                             if let Type::Union { types, .. } = &property.r#type {
                                 let inner = match types.as_slice() {
-                                    [a, b] if matches!(a.r#type, Type::NullLiteral) => b,
-                                    [a, b] if matches!(b.r#type, Type::NullLiteral) => a,
+                                    [a, b] if matches!(a.parameter.r#type, Type::NullLiteral) => b,
+                                    [a, b] if matches!(b.parameter.r#type, Type::NullLiteral) => a,
                                     _ => {
                                         return Err(format!(
                                             "{path}/{field}: give this union its own resource"
@@ -117,7 +151,7 @@ impl Schema {
                                         "{path}/{field}: required nullable fields are unsupported"
                                     ));
                                 }
-                                property.r#type = inner.r#type.clone();
+                                property.r#type = inner.parameter.r#type.clone();
                             }
                             // An alias has no native file of its own, including inside arrays.
                             if let Type::Array { items, .. } = &mut property.r#type
@@ -135,18 +169,27 @@ impl Schema {
                     Type::Union { types, .. }
                         if types
                             .iter()
-                            .all(|t| matches!(t.r#type, Type::ResourceRef(_))) =>
+                            .all(|t| matches!(t.parameter.r#type, Type::ResourceRef(_))) =>
                     {
                         models.shape_checked_unions.insert(path);
                         continue;
                     }
                     Type::Union { types, .. } => types
                         .iter()
-                        .map(|t| ScalarVariant::parse(&t.r#type))
-                        .collect::<Result<Vec<_>, _>>()?,
-                    literal @ Type::BooleanLiteral { .. } => vec![ScalarVariant::parse(literal)?],
+                        .map(|t| ScalarVariant::parse(&t.parameter.r#type, t.alias.as_deref()))
+                        .collect::<Result<Vec<_>, _>>()
+                        .map_err(|err| format!("{path}: {err}"))?,
+                    literal @ Type::BooleanLiteral { .. } => {
+                        vec![ScalarVariant::parse(literal, None)?]
+                    }
                     _ => continue,
                 };
+                let mut names = HashSet::new();
+                for (variant, _) in &variants {
+                    if !names.insert(variant) {
+                        return Err(format!("{path}: duplicate union variant name {variant:?}"));
+                    }
+                }
                 models.scalar_unions.push(ScalarUnion {
                     path,
                     name,
@@ -155,5 +198,36 @@ impl Schema {
             }
         }
         Ok(models)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invalid_or_conflicting_aliases_fail_before_writing_files() {
+        for (alias, error) in [
+            ("bad-name", "invalid union variant name"),
+            ("Numeric", "duplicate union variant name"),
+        ] {
+            let schema: Schema = serde_yaml_ng::from_str(&format!(
+                r#"sdkVersion: v1
+flags: {{}}
+methods: {{}}
+resources:
+  entity:
+    Amount:
+      type: union
+      types:
+        - type: string
+          alias: {alias}
+        - type: number"#
+            ))
+            .unwrap();
+            let result =
+                schema.with_native_models(Path::new("test.yml"), "", |_, _| unreachable!());
+            assert!(result.unwrap_err().contains(error));
+        }
     }
 }

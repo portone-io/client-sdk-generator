@@ -197,9 +197,9 @@ fn generate_parameter_type(
             hide_if_empty: _,
         } => {
             let mut type_names = Vec::new();
-            for (i, param) in types.iter().enumerate() {
+            for (i, variant) in types.iter().enumerate() {
                 let type_name = generate_parameter(
-                    param,
+                    &variant.parameter,
                     decls,
                     imports,
                     &format!("{parent_name}Union{i}"),
@@ -791,26 +791,32 @@ mod tests {
 
         let union_param = schema::ParameterType::Union {
             types: vec![
-                schema::Parameter::new(
-                    None,
-                    Some("Type A".to_string()),
-                    schema::ParameterType::StringLiteral {
-                        value: "A".to_string(),
-                    },
-                    false,
-                    None,
-                    false,
-                ),
-                schema::Parameter::new(
-                    None,
-                    Some("Type B".to_string()),
-                    schema::ParameterType::StringLiteral {
-                        value: "B".to_string(),
-                    },
-                    false,
-                    None,
-                    false,
-                ),
+                schema::UnionVariant {
+                    alias: None,
+                    parameter: schema::Parameter::new(
+                        None,
+                        Some("Type A".to_string()),
+                        schema::ParameterType::StringLiteral {
+                            value: "A".to_string(),
+                        },
+                        false,
+                        None,
+                        false,
+                    ),
+                },
+                schema::UnionVariant {
+                    alias: None,
+                    parameter: schema::Parameter::new(
+                        None,
+                        Some("Type B".to_string()),
+                        schema::ParameterType::StringLiteral {
+                            value: "B".to_string(),
+                        },
+                        false,
+                        None,
+                        false,
+                    ),
+                },
             ],
             hide_if_empty: false,
         };

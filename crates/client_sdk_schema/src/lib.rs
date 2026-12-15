@@ -63,7 +63,7 @@ impl Schema {
                 };
                 if types.is_empty()
                     || !types.iter().all(|variant| {
-                        matches!(&variant.r#type, ParameterType::ResourceRef(reference)
+                        matches!(&variant.parameter.r#type, ParameterType::ResourceRef(reference)
                             if index.get(reference.resource_ref()).is_some_and(|target|
                                 matches!(target.r#type, ParameterType::Object { .. } | ParameterType::EmptyObject)))
                     })
@@ -305,7 +305,7 @@ pub enum ParameterType {
     #[serde(rename_all = "camelCase")]
     Union {
         /// Union의 타입 목록
-        types: Vec<Parameter>,
+        types: Vec<UnionVariant>,
         /// Union이 비어있을 때 숨기기 여부
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         hide_if_empty: bool,
@@ -351,6 +351,16 @@ impl ResourceRef {
     pub fn resource_ref(&self) -> &str {
         self.resource_ref.trim_start_matches("#/resources/")
     }
+}
+
+#[derive(Serialize, Deserialize, Debug, PartialEq, Clone, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct UnionVariant {
+    /// 네이티브 SDK에서 union의 각 값을 나타내는 이름입니다. 직렬화되는 값에는 영향을 주지 않습니다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alias: Option<String>,
+    #[serde(flatten)]
+    pub parameter: Parameter,
 }
 
 #[derive(Serialize, Deserialize, Debug, PartialEq, Clone, JsonSchema)]

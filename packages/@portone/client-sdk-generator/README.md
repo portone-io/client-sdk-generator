@@ -65,6 +65,25 @@ V1에서 문자열과 문자열 배열처럼 여러 형태의 값을 받는 필�
 통화의 최소 단위로 정수 금액을 받는 필드에는 기존 `integer`를 사용합니다.
 V1에서 문자열 형식까지 허용하는 경우 `string`과 `number`를 별도 `union` 리소스로 묶어 참조합니다.
 
+### Union 항목 이름
+
+`union.types`의 각 항목에 `alias`를 지정하면 Kotlin, Swift, Dart에서 해당 이름을 사용합니다.
+기본형과 `resourceRef`를 사용하는 union 모두 지원합니다. 생략한 항목은 기존 이름을 유지합니다.
+
+```yaml
+Amount:
+  type: union
+  types:
+    - type: string
+      alias: Text
+    - type: number
+      alias: Numeric
+```
+
+예를 들어 `"14.20"`을 Kotlin에서는 `Amount.Text("14.20")`, Swift에서는 `.Text("14.20")`,
+Dart에서는 `AmountText("14.20")`으로 표현합니다. JSON 값은 `"14.20"`으로 유지되고
+TypeScript에서는 `string | number`로 생성됩니다.
+
 ### 개발 워크플로우
 
 ```sh

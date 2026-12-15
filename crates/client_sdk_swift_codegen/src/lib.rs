@@ -378,7 +378,7 @@ impl ResourceProcessor {
             ParameterType::Union { types, .. }
                 if types
                     .iter()
-                    .any(|p| !matches!(p.r#type, ParameterType::ResourceRef(_))) =>
+                    .any(|p| !matches!(p.parameter.r#type, ParameterType::ResourceRef(_))) =>
             {
                 None
             }
@@ -393,12 +393,18 @@ impl ResourceProcessor {
                     .map(|d| Comment::try_from(d).unwrap()),
                 variants: types
                     .iter()
-                    .map(|parameter| match &parameter.r#type {
+                    .map(|variant| match &variant.parameter.r#type {
                         ParameterType::ResourceRef(resource_ref) => {
                             let type_reference = Self::resource_ref_to_type_reference(resource_ref);
                             UnionVariant {
-                                name: type_reference.name.as_ref().try_into().unwrap(),
-                                description: parameter
+                                name: variant
+                                    .alias
+                                    .as_deref()
+                                    .unwrap_or(type_reference.name.as_ref())
+                                    .try_into()
+                                    .unwrap(),
+                                description: variant
+                                    .parameter
                                     .description
                                     .clone()
                                     .map(|d| Comment::try_from(d).unwrap()),
@@ -494,8 +500,10 @@ impl ResourceProcessor {
             Entity::Union(union) => {
                 for variant in &mut union.variants {
                     if let Some(new_name) = name_mappings.get(&variant.type_name.path) {
+                        if variant.name.as_ref() == variant.type_name.name.as_ref() {
+                            variant.name = Identifier::try_from(new_name.as_str()).unwrap();
+                        }
                         variant.type_name.name = Identifier::try_from(new_name.as_str()).unwrap();
-                        variant.name = Identifier::try_from(new_name.as_str()).unwrap();
                     }
                 }
             }

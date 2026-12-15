@@ -70,7 +70,10 @@ fn visit_refs(
         | ParameterType::OneOf { properties, .. } => {
             properties.values().try_for_each(|p| visit_refs(p, visit))
         }
-        ParameterType::Union { types, .. } | ParameterType::Intersection { types, .. } => {
+        ParameterType::Union { types, .. } => types
+            .iter()
+            .try_for_each(|v| visit_refs(&v.parameter, visit)),
+        ParameterType::Intersection { types, .. } => {
             types.iter().try_for_each(|p| visit_refs(p, visit))
         }
         _ => Ok(()),
