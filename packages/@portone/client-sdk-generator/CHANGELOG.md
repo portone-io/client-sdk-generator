@@ -1,5 +1,11 @@
 # @portone/client-sdk-generator
 
+## 0.7.0
+
+### Minor Changes
+
+- [`b015cee`](https://github.com/portone-io/client-sdk-generator/commit/b015ceee64b5968b824d7071f0d3706fc10ed8c5) Thanks [@CirnoV](https://github.com/CirnoV)! - 객체, 배열, 문자열, 숫자, 불리언, null을 표현하는 `jsonValue` 타입을 TypeScript, Kotlin, Swift, Dart 생성기에 추가합니다.
+
 ## 0.6.0
 
 ### Minor Changes
