@@ -1,5 +1,13 @@
 # @portone/client-sdk-generator
 
+## 0.6.0
+
+### Minor Changes
+
+- [`5b9c1f6`](https://github.com/portone-io/client-sdk-generator/commit/5b9c1f6c7e599353381237ba049a58589536729d) Thanks [@CirnoV](https://github.com/CirnoV)! - 정수와 소수를 모두 허용하는 `number` 타입을 추가합니다. TypeScript에서는 `number`, Kotlin과 Swift에서는 `Double`, Dart에서는 `double`로 생성합니다. 기존 `integer`의 매핑은 유지합니다.
+
+- [`c6f96a6`](https://github.com/portone-io/client-sdk-generator/commit/c6f96a63073fceb011862c273934b663144ec5f2) Thanks [@CirnoV](https://github.com/CirnoV)! - `union.types` 항목에 `alias`를 지정해 Kotlin, Swift, Dart에서 생성되는 각 항목의 이름을 설정할 수 있습니다. JSON 값과 TypeScript 타입은 유지됩니다.
+
 ## 0.5.0
 
 ### Minor Changes
