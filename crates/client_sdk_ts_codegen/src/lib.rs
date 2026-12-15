@@ -28,6 +28,18 @@ pub fn generate(
     output: &PathBuf,
 ) -> Result<(), String> {
     let index = schema.resolve_resources(path)?;
+    if schema.uses_json_value() {
+        fs::create_dir_all(output).map_err(|e| e.to_string())?;
+        let module = ts_parse!(
+            "export type JsonValue = null | boolean | number | string | JsonValue[] | {{ [key: string]: JsonValue }}"
+                as JsModule
+        );
+        write_generated_file(
+            output.join("JsonValue.ts"),
+            print::print_node(&module.into()),
+        )
+        .map_err(|e| e.to_string())?;
+    }
     schema::RESOURCE_INDEX.set(&index, || match schema.sdk_version {
         schema::SdkVersion::V1 => v1::generate(&schema, output),
         schema::SdkVersion::V2 => v2::generate(&schema, output),

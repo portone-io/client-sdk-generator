@@ -262,6 +262,7 @@ impl fmt::Display for ToJson<'_> {
             | ScalarType::Double
             | ScalarType::Bool
             | ScalarType::Object
+            | ScalarType::JsonValue
             | ScalarType::String => {
                 write!(f, "{name}{non_null}")
             }
@@ -328,7 +329,7 @@ impl fmt::Display for FromJson<'_> {
                         write!(f, "(json['{key}'] as num?)?.toDouble()")
                     }
                 }
-                ScalarType::Object => {
+                ScalarType::Object | ScalarType::JsonValue => {
                     write!(f, "json['{key}']")
                 }
                 ScalarType::TypeReference(type_ref) => {
@@ -355,7 +356,13 @@ impl fmt::Display for FromJson<'_> {
 
 impl fmt::Display for ObjectField {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let nullable = if self.value_type.is_required { "" } else { "?" };
+        let nullable = if self.value_type.is_required
+            || (!self.value_type.is_list && matches!(self.value_type.scalar, ScalarType::JsonValue))
+        {
+            ""
+        } else {
+            "?"
+        };
         let type_prefix = match &self.import_alias {
             Some(alias) => format!("{alias}."),
             None => String::new(),

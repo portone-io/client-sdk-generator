@@ -92,6 +92,13 @@ impl ResourceProcessor {
         format!("{base_package}.{package_path}")
     }
 
+    fn json_value_type() -> ScalarType {
+        ScalarType::TypeReference(TypeReference {
+            name: "JsonValue".try_into().unwrap(),
+            path: "JsonValue".into(),
+        })
+    }
+
     fn build_field(name: &str, parameter: &Parameter) -> ObjectField {
         let field_name: Identifier = name.to_case(Case::Camel).try_into().unwrap();
         let is_required = !parameter.optional;
@@ -113,6 +120,11 @@ impl ResourceProcessor {
             },
             ParameterType::Boolean => CompositeType {
                 scalar: ScalarType::Boolean,
+                is_list: false,
+                is_required,
+            },
+            ParameterType::JsonValue => CompositeType {
+                scalar: Self::json_value_type(),
                 is_list: false,
                 is_required,
             },
@@ -140,6 +152,7 @@ impl ResourceProcessor {
                     ParameterType::ResourceRef(resource_ref) => ScalarType::TypeReference(
                         Self::resource_ref_to_type_reference(resource_ref),
                     ),
+                    ParameterType::JsonValue => Self::json_value_type(),
                     ParameterType::Json => ScalarType::Json,
                     ParameterType::Enum { .. } => ScalarType::String,
                     _ => unreachable!(),
@@ -769,6 +782,16 @@ fn generate_models(
     file_base_path: impl AsRef<Path>,
     import_base_path: impl AsRef<Path>,
 ) {
+    if resource.uses_json_value() {
+        let package = import_base_path
+            .as_ref()
+            .to_string_lossy()
+            .replace('/', ".");
+        let content = format!("package {package}\n\n{}", include_str!("json_value.kt"));
+        std::fs::create_dir_all(&file_base_path).unwrap();
+        write_generated_file(file_base_path.as_ref().join("jsonValue.kt"), content).unwrap();
+    }
+
     let mut processor = ResourceProcessor {
         entities: HashMap::new(),
     };

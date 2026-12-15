@@ -332,6 +332,9 @@ pub enum ParameterType {
     #[schemars(title = "json")]
     #[default]
     Json,
+    /// 객체, 배열, 문자열, 숫자, 불리언, null을 포함하는 임의의 JSON 값
+    #[schemars(title = "jsonValue")]
+    JsonValue,
 }
 
 #[derive(Serialize, Deserialize, Debug, PartialEq, Clone, JsonSchema)]

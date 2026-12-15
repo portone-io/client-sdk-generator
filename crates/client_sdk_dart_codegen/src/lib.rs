@@ -103,6 +103,11 @@ impl ResourceProcessor {
                 is_list: false,
                 is_required,
             },
+            ParameterType::JsonValue => CompositeType {
+                scalar: ScalarType::JsonValue,
+                is_list: false,
+                is_required,
+            },
             ParameterType::Json => CompositeType {
                 scalar: ScalarType::Object,
                 is_list: false,
@@ -127,6 +132,7 @@ impl ResourceProcessor {
                     ParameterType::ResourceRef(resource_ref) => ScalarType::TypeReference(
                         Self::resource_ref_to_type_reference(resource_ref),
                     ),
+                    ParameterType::JsonValue => ScalarType::JsonValue,
                     ParameterType::Json => ScalarType::Object,
                     ParameterType::Enum { .. } => ScalarType::String,
                     _ => unreachable!(),

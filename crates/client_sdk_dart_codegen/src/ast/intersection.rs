@@ -159,6 +159,7 @@ impl fmt::Display for ToJson<'_> {
             | ScalarType::Double
             | ScalarType::Bool
             | ScalarType::Object
+            | ScalarType::JsonValue
             | ScalarType::String => {
                 write!(f, "{name}{non_null}")
             }
@@ -225,7 +226,7 @@ impl fmt::Display for FromJson<'_> {
                         write!(f, "(json['{key}'] as num?)?.toDouble()")
                     }
                 }
-                ScalarType::Object => {
+                ScalarType::Object | ScalarType::JsonValue => {
                     write!(f, "json['{key}']")
                 }
                 ScalarType::TypeReference(type_ref) => {

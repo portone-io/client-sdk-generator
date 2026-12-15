@@ -418,6 +418,20 @@
           "required": [
             "type"
           ]
+        },
+        {
+          "title": "jsonValue",
+          "description": "객체, 배열, 문자열, 숫자, 불리언, null을 포함하는 임의의 JSON 값",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "jsonValue"
+            }
+          },
+          "required": [
+            "type"
+          ]
         }
       ]
     },
@@ -794,6 +808,20 @@
             "type": {
               "type": "string",
               "const": "json"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "title": "jsonValue",
+          "description": "객체, 배열, 문자열, 숫자, 불리언, null을 포함하는 임의의 JSON 값",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "jsonValue"
             }
           },
           "required": [

@@ -2,7 +2,7 @@ use std::{collections::HashMap, fs, path::Path};
 
 use indexmap::IndexMap;
 
-use crate::{Parameter, ParameterType, Schema, SdkVersion};
+use crate::{Parameter, ParameterType, Resource, Schema, SdkVersion};
 
 /// External keys retain their file name so local and V2 entities can share a name.
 pub fn external_resource(key: &str) -> Option<(&str, &str)> {
@@ -21,7 +21,11 @@ impl Schema {
         let mut files = HashMap::new();
         let mut imports = IndexMap::new();
         for (owner, parameter) in &index {
-            visit_refs(parameter, &mut |key| {
+            visit_types(parameter, &mut |kind| {
+                let ParameterType::ResourceRef(reference) = kind else {
+                    return Ok(());
+                };
+                let key = reference.resource_ref();
                 let Some((file, resource)) = external_resource(key) else {
                     return if index.contains_key(key) {
                         Ok(())
@@ -56,25 +60,61 @@ impl Schema {
         index.extend(imports);
         Ok(index)
     }
+
+    /// TypeScript also emits types for inline method parameters.
+    pub fn uses_json_value(&self) -> bool {
+        self.resources.uses_json_value()
+            || self.methods.values().any(|method| {
+                std::iter::once(&method.input)
+                    .chain(&method.output)
+                    .chain(
+                        method
+                            .callbacks
+                            .iter()
+                            .flat_map(|callbacks| callbacks.values())
+                            .flat_map(|callback| callback.input.values()),
+                    )
+                    .any(uses_json_value)
+            })
+    }
 }
 
-fn visit_refs(
+impl Resource {
+    pub fn uses_json_value(&self) -> bool {
+        match self {
+            Self::SubResources(children) => children.values().any(Self::uses_json_value),
+            Self::Parameter(parameter) => uses_json_value(parameter),
+        }
+    }
+}
+
+fn uses_json_value(parameter: &Parameter) -> bool {
+    let mut found = false;
+    visit_types(parameter, &mut |kind| {
+        found |= matches!(kind, ParameterType::JsonValue);
+        Ok(())
+    })
+    .unwrap();
+    found
+}
+
+fn visit_types(
     parameter: &Parameter,
-    visit: &mut impl FnMut(&str) -> Result<(), String>,
+    visit: &mut impl FnMut(&ParameterType) -> Result<(), String>,
 ) -> Result<(), String> {
+    visit(&parameter.r#type)?;
     match &parameter.r#type {
-        ParameterType::ResourceRef(reference) => visit(reference.resource_ref()),
-        ParameterType::Array { items, .. } => visit_refs(items, visit),
+        ParameterType::Array { items, .. } => visit_types(items, visit),
         ParameterType::Object { properties, .. }
         | ParameterType::Error { properties, .. }
         | ParameterType::OneOf { properties, .. } => {
-            properties.values().try_for_each(|p| visit_refs(p, visit))
+            properties.values().try_for_each(|p| visit_types(p, visit))
         }
         ParameterType::Union { types, .. } => types
             .iter()
-            .try_for_each(|v| visit_refs(&v.parameter, visit)),
+            .try_for_each(|v| visit_types(&v.parameter, visit)),
         ParameterType::Intersection { types, .. } => {
-            types.iter().try_for_each(|p| visit_refs(p, visit))
+            types.iter().try_for_each(|p| visit_types(p, visit))
         }
         _ => Ok(()),
     }

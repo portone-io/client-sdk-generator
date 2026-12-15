@@ -65,6 +65,18 @@ V1에서 문자열과 문자열 배열처럼 여러 형태의 값을 받는 필�
 통화의 최소 단위로 정수 금액을 받는 필드에는 기존 `integer`를 사용합니다.
 V1에서 문자열 형식까지 허용하는 경우 `string`과 `number`를 별도 `union` 리소스로 묶어 참조합니다.
 
+### JSON 값
+
+객체만 받는 기존 필드에는 `json`을 유지합니다. 객체, 배열, 문자열, 숫자, 불리언, null을 모두 받을 수 있는 필드는 `jsonValue`로 선언합니다.
+
+| 스키마 | TypeScript | Kotlin | Swift | Dart |
+| --- | --- | --- | --- | --- |
+| `json` | `Record<string, any>` | `Map<String, Any?>` | `JSONValue` | `Object` |
+| `jsonValue` | `JsonValue` | `JsonValue` | `JSONValue` | `Object?` |
+
+`optional: true`는 필드 자체가 생략될 수 있음을 뜻합니다. TypeScript에서는 생략된 값이 `undefined`이고 Kotlin에서는 명시적인 JSON null을 `JsonValue.Null`로 표현합니다.
+Swift와 Dart의 선택 필드는 역직렬화할 때 생략과 null을 각각 `nil`과 `null`로 처리합니다.
+
 ### Union 항목 이름
 
 `union.types`의 각 항목에 `alias`를 지정하면 Kotlin, Swift, Dart에서 해당 이름을 사용합니다.

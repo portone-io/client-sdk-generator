@@ -73,6 +73,7 @@ pub enum ScalarType {
     Double,
     Bool,
     Object,
+    JsonValue,
     String,
     TypeReference(TypeReference),
 }
@@ -84,6 +85,7 @@ impl ScalarType {
             ScalarType::Double => "double",
             ScalarType::Bool => "bool",
             ScalarType::Object => "Object",
+            ScalarType::JsonValue => "Object?",
             ScalarType::String => "String",
             ScalarType::TypeReference(TypeReference { name, .. }) => name.as_ref(),
         }

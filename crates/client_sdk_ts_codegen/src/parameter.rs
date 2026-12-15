@@ -210,6 +210,15 @@ fn generate_parameter_type(
             }
             type_names.join(" | ")
         }
+        schema::ParameterType::JsonValue => {
+            imports.insert(ImportEntry {
+                type_name: "JsonValue".into(),
+                path: resource_base_path.join("JsonValue.ts"),
+                is_type_only: true,
+                alias: None,
+            });
+            "JsonValue".into()
+        }
         schema::ParameterType::Json => String::from("Record<string, any>"),
         schema::ParameterType::Intersection {
             types,
